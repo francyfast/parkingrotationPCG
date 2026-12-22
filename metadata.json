@@ -1,0 +1,6 @@
+{
+  "name": "GiroPosti Condominio",
+  "description": "Gestione e rotazione animata dei posti auto condominiali con tracciamento cicli, matrice di copertura ed esportazione archivi CSV numerati e PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
