@@ -20,60 +20,39 @@ export function HistoryView({
   onUpdateNote,
   onUndoLatest,
 }: HistoryViewProps) {
-  const [cycleFilter, setCycleFilter] = useState<string>('all');
   const [confirmUndo, setConfirmUndo] = useState(false);
 
-  const cycles = useMemo(() => {
-    const s = new Set(state.history.map((h) => h.cycleNumber));
-    return Array.from(s).sort((a, b) => b - a);
-  }, [state.history]);
-
-  const filteredRows = useMemo(() => {
-    const list = state.history
-      .map((rec, originalIndex) => ({ rec, originalIndex }))
-      .reverse();
-    if (cycleFilter === 'all') return list;
-    const cyc = Number(cycleFilter);
-    return list.filter((item) => item.rec.cycleNumber === cyc);
-  }, [state.history, cycleFilter]);
+  const rows = useMemo(
+    () =>
+      state.history
+        .map((rec, originalIndex) => ({ rec, originalIndex }))
+        .reverse(),
+    [state.history]
+  );
 
   return (
     <div className="space-y-6">
-      <section className="bg-white border border-slate-200 rounded-lg overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-slate-200">
+      <section className="bg-[#F3F4F1] border border-[#CED4CD] rounded-lg overflow-hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-[#CED4CD]">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
-              Cronologia estrazioni ({state.history.length})
+            <h2 className="text-base font-semibold text-[#1B2420]">
+              Cronologia turni ({state.history.length})
             </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-[#55605B] mt-0.5">
               Aggiungi una nota (es. &ldquo;Febbraio 2027&rdquo;) o esporta il singolo file CSV numerato.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <select
-              aria-label="Filtra per ciclo"
-              value={cycleFilter}
-              onChange={(e) => setCycleFilter(e.target.value)}
-              className="h-9 px-3 text-sm bg-white border border-slate-300 rounded-md text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600"
-            >
-              <option value="all">Tutti i cicli</option>
-              {cycles.map((c) => (
-                <option key={c} value={String(c)}>
-                  Ciclo {c}
-                </option>
-              ))}
-            </select>
-
             {!confirmUndo ? (
               <button
                 type="button"
                 onClick={() => setConfirmUndo(true)}
                 disabled={state.history.length <= 1}
-                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-medium text-[#2D3833] bg-[#F8F9F6] border border-[#C5CCC4] rounded-md hover:bg-[#E6E9E4] disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <Undo2 className="w-3.5 h-3.5" />
-                Annulla ultima
+                Annulla ultimo turno
               </button>
             ) : (
               <div className="flex items-center gap-2 bg-red-50 border border-red-200 rounded-md px-3 py-1">
@@ -105,42 +84,42 @@ export function HistoryView({
         <div className="overflow-x-auto thin-scroll">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500">
+              <tr className="border-b border-[#CED4CD] bg-[#E6E9E4] text-xs font-medium text-[#4A5550]">
                 <th className="py-2.5 px-4 whitespace-nowrap">Estrazione</th>
-                <th className="py-2.5 px-3 whitespace-nowrap">Ciclo / Turno</th>
+                <th className="py-2.5 px-3 whitespace-nowrap">Turno</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Data e ora</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Tipo</th>
                 <th className="py-2.5 px-3 whitespace-nowrap">Nota (es. mese)</th>
                 <th className="py-2.5 px-4 text-right whitespace-nowrap">Azioni</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {filteredRows.map(({ rec, originalIndex }) => {
+            <tbody className="divide-y divide-[#DCE1DA] text-sm">
+              {rows.map(({ rec, originalIndex }) => {
                 const isActive = rec.extractionNumber === activeExtractionNumber;
                 return (
                   <tr
                     key={rec.extractionNumber}
-                    className={`transition-colors hover:bg-slate-50 ${
-                      isActive ? 'bg-blue-50/50' : ''
+                    className={`transition-colors hover:bg-[#E8EBE5]/70 ${
+                      isActive ? 'bg-[#DDE6F5]/60' : ''
                     }`}
                   >
-                    <td className="py-2.5 px-4 font-mono text-xs font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                    <td className="py-2.5 px-4 font-mono text-xs font-semibold tabular-nums text-[#1B2420] whitespace-nowrap">
                       #{String(rec.extractionNumber).padStart(4, '0')}
                     </td>
-                    <td className="py-2.5 px-3 font-mono text-xs tabular-nums text-slate-700 whitespace-nowrap">
-                      C{String(rec.cycleNumber).padStart(2, '0')} · {rec.turnInCycle}/{rec.cycleLength}
+                    <td className="py-2.5 px-3 font-mono text-xs tabular-nums text-[#2D3833] whitespace-nowrap">
+                      Turno {rec.turnInCycle} / {rec.cycleLength}
                     </td>
-                    <td className="py-2.5 px-3 text-xs tabular-nums text-slate-600 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-xs tabular-nums text-[#4A5550] whitespace-nowrap">
                       {formatItalianDateTime(rec.createdAt)}
                     </td>
-                    <td className="py-2.5 px-3 text-xs text-slate-700 whitespace-nowrap">
+                    <td className="py-2.5 px-3 text-xs whitespace-nowrap">
                       <span
                         className={
-                          rec.kind === 'random_cycle'
-                            ? 'text-blue-700 font-medium'
+                          rec.kind === 'random_cycle' || rec.kind === 'initial'
+                            ? 'text-blue-800 font-medium'
                             : rec.kind === 'orbit_shift'
-                              ? 'text-amber-700 font-medium'
-                              : 'text-slate-600'
+                              ? 'text-amber-800 font-medium'
+                              : 'text-[#4A5550]'
                         }
                       >
                         {getExtractionKindLabel(rec.kind)}
@@ -152,7 +131,7 @@ export function HistoryView({
                         value={rec.note}
                         onChange={(e) => onUpdateNote(rec.extractionNumber, e.target.value)}
                         placeholder="Aggiungi nota..."
-                        className="w-full h-8 px-2 text-xs bg-transparent border border-transparent hover:border-slate-300 focus:border-blue-600 focus:bg-white rounded focus:outline-none text-slate-800"
+                        className="w-full h-8 px-2 text-xs bg-transparent border border-transparent hover:border-[#BFC7BE] focus:border-blue-600 focus:bg-[#F8F9F6] rounded focus:outline-none text-[#1B2420]"
                       />
                     </td>
                     <td className="py-2 px-4 text-right whitespace-nowrap">
@@ -160,8 +139,8 @@ export function HistoryView({
                         <button
                           type="button"
                           onClick={() => onInspectExtraction(originalIndex)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 rounded cursor-pointer"
-                          title="Visualizza questa estrazione sulla mappa"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-blue-800 hover:bg-[#DDE6F5] rounded cursor-pointer"
+                          title="Visualizza questo turno sulla mappa"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           Mappa
@@ -174,18 +153,18 @@ export function HistoryView({
                               getExtractionCsvFilename(rec)
                             )
                           }
-                          className="inline-flex items-center justify-center w-8 h-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded cursor-pointer"
+                          className="inline-flex items-center justify-center w-8 h-8 text-[#4A5550] hover:text-[#1B2420] hover:bg-[#E4E8E2] rounded cursor-pointer"
                           title={`Scarica ${getExtractionCsvFilename(rec)}`}
-                          aria-label={`Scarica CSV estrazione ${rec.extractionNumber}`}
+                          aria-label={`Scarica CSV turno ${rec.turnInCycle}`}
                         >
                           <FileSpreadsheet className="w-3.5 h-3.5" />
                         </button>
                         <button
                           type="button"
                           onClick={() => exportExtractionPdf(rec, state)}
-                          className="inline-flex items-center justify-center w-8 h-8 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded cursor-pointer"
+                          className="inline-flex items-center justify-center w-8 h-8 text-[#4A5550] hover:text-[#1B2420] hover:bg-[#E4E8E2] rounded cursor-pointer"
                           title="Scarica avviso PDF"
-                          aria-label={`Scarica PDF estrazione ${rec.extractionNumber}`}
+                          aria-label={`Scarica PDF turno ${rec.turnInCycle}`}
                         >
                           <FileDown className="w-3.5 h-3.5" />
                         </button>

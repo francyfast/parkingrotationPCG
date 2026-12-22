@@ -36,18 +36,15 @@ export function exportExtractionPdf(record: ExtractionRecord, state: RotationSta
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
-  doc.text(`Estrazione #${String(record.extractionNumber).padStart(4, '0')}`, pageWidth - 14, 15, {
+  doc.text(`Turno ${record.turnInCycle} di ${record.cycleLength}`, pageWidth - 14, 15, {
     align: 'right',
   });
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(203, 213, 225);
-  doc.text(
-    `Ciclo ${record.cycleNumber} · Turno ${record.turnInCycle} di ${record.cycleLength}`,
-    pageWidth - 14,
-    23,
-    { align: 'right' }
-  );
+  doc.text(`Estrazione #${String(record.extractionNumber).padStart(4, '0')}`, pageWidth - 14, 23, {
+    align: 'right',
+  });
 
   // Metadata summary row
   doc.setTextColor(51, 65, 85);
@@ -184,7 +181,7 @@ export function exportExtractionPdf(record: ExtractionRecord, state: RotationSta
   });
 
   const num = String(record.extractionNumber).padStart(4, '0');
-  doc.save(`avviso_rotazione_${num}_c${String(record.cycleNumber).padStart(2, '0')}_t${String(record.turnInCycle).padStart(2, '0')}.pdf`);
+  doc.save(`avviso_rotazione_${num}_turno_${String(record.turnInCycle).padStart(2, '0')}.pdf`);
 }
 
 /**
@@ -204,7 +201,7 @@ export function exportSummaryReportPdf(state: RotationState): void {
   doc.setTextColor(255, 255, 255);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(15);
-  doc.text(`${state.settings.condoName} — Riepilogo cicli e storico`, 14, 13);
+  doc.text(`${state.settings.condoName} — Riepilogo turni e storico`, 14, 13);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(203, 213, 225);
@@ -213,13 +210,22 @@ export function exportSummaryReportPdf(state: RotationState): void {
     14,
     21
   );
-  doc.text(`Ciclo corrente: ${activeCycle}`, pageWidth - 14, 13, { align: 'right' });
+  doc.text(
+    `Turno ${latest?.turnInCycle ?? 1} di ${latest?.cycleLength ?? Math.max(1, state.settings.spotCount, state.cars.length)}`,
+    pageWidth - 14,
+    13,
+    { align: 'right' }
+  );
 
-  // Section 1: Coverage Matrix for active cycle
+  // Section 1: Coverage Matrix for current rotation round
   doc.setTextColor(20, 27, 36);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11);
-  doc.text(`Matrice di copertura — Ciclo ${activeCycle} (${coverage.extractionsInCycle.length}/${coverage.cycleLength} turni)`, 14, 38);
+  doc.text(
+    `Matrice di copertura turni (${coverage.extractionsInCycle.length}/${coverage.cycleLength} turni completati)`,
+    14,
+    38
+  );
 
   const slotHeaders = Array.from({ length: coverage.cycleLength }, (_, i) =>
     i < coverage.spotCount ? `P${i + 1}` : `A${i - coverage.spotCount + 1}`
@@ -269,7 +275,6 @@ export function exportSummaryReportPdf(state: RotationState): void {
     .reverse()
     .map((rec) => [
       `#${String(rec.extractionNumber).padStart(4, '0')}`,
-      `Ciclo ${rec.cycleNumber}`,
       `${rec.turnInCycle} / ${rec.cycleLength}`,
       formatItalianDateTime(rec.createdAt),
       getExtractionKindLabel(rec.kind),
@@ -279,11 +284,11 @@ export function exportSummaryReportPdf(state: RotationState): void {
 
   autoTable(doc, {
     startY: 24,
-    head: [['Estrazione', 'Ciclo', 'Turno', 'Data e ora', 'Tipo', 'Configurazione', 'Nota']],
+    head: [['Estrazione', 'Turno', 'Data e ora', 'Tipo', 'Configurazione', 'Nota']],
     body: historyRows,
     theme: 'striped',
     headStyles: {
-      fillColor: [20, 27, 36],
+      fillColor: [27, 36, 32],
       textColor: 255,
       fontSize: 8.5,
     },

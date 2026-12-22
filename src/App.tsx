@@ -13,6 +13,7 @@ import { AppSettings, CarEntry, RotationState, ViewTab } from './types/parking';
 import {
   createCarEntry,
   createInitialState,
+  createResetTurnState,
   generateNextExtraction,
   resizeCarList,
 } from './utils/rotation';
@@ -26,7 +27,7 @@ import { ArchiveReportsView } from './components/ArchiveReportsView';
 const NAV_ITEMS: { id: ViewTab; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'map', label: 'Mappa rotazione', icon: LayoutGrid },
   { id: 'cars', label: 'Auto e parametri', icon: Car },
-  { id: 'coverage', label: 'Copertura ciclo', icon: Grid3X3 },
+  { id: 'coverage', label: 'Copertura turni', icon: Grid3X3 },
   { id: 'history', label: 'Cronologia', icon: History },
   { id: 'archive', label: 'Archivio e report', icon: FolderArchive },
 ];
@@ -34,8 +35,8 @@ const NAV_ITEMS: { id: ViewTab; label: string; icon: typeof LayoutGrid }[] = [
 const VIEW_TITLES: Record<ViewTab, string> = {
   map: 'Mappa rotazione',
   cars: 'Auto e parametri',
-  coverage: 'Copertura ciclo',
-  history: 'Cronologia estrazioni',
+  coverage: 'Copertura turni',
+  history: 'Cronologia turni',
   archive: 'Archivio CSV e report PDF',
 };
 
@@ -92,11 +93,11 @@ export default function App() {
     setPreviewIndex(null);
     setActiveTab('map');
     if (next.kind === 'random_cycle') {
-      showToast(`Ciclo ${next.cycleNumber} avviato con posizionamento casuale (#${String(next.extractionNumber).padStart(4, '0')})`);
+      showToast('Nuova partenza casuale: tutte le auto rimescolate (Turno 1)');
     } else if (next.kind === 'orbit_shift') {
-      showToast(`Estrazione #${String(next.extractionNumber).padStart(4, '0')}: cambio orbita per coprire tutti i posti`);
+      showToast(`Turno ${next.turnInCycle}/${next.cycleLength}: slittamento +1 per coprire tutti i posti`);
     } else {
-      showToast(`Estrazione #${String(next.extractionNumber).padStart(4, '0')}: traslazione +${next.shiftStep} completata`);
+      showToast(`Turno ${next.turnInCycle}/${next.cycleLength}: traslazione +${next.shiftStep} completata`);
     }
   }, [state, commitState, showToast]);
 
@@ -108,8 +109,17 @@ export default function App() {
     }));
     setPreviewIndex(null);
     setActiveTab('map');
-    showToast(`Nuovo ciclo ${next.cycleNumber} iniziato con disposizione casuale`);
+    showToast('Nuova partenza casuale dal Turno 1');
   }, [state, commitState, showToast]);
+
+  const handleResetTurns = useCallback(() => {
+    const reset = createResetTurnState(state);
+    setState(reset);
+    setPreviewIndex(null);
+    setSelectedCarId(null);
+    setActiveTab('map');
+    showToast('Conteggi azzerati: si riparte da Turno 1 con ordine casuale');
+  }, [state, showToast]);
 
   const handleUpdateSettings = useCallback(
     (partial: Partial<AppSettings>) => {
@@ -214,7 +224,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F4F6F9] text-[#141B24]">
+    <div className="min-h-screen flex bg-[#EAECE8] text-[#1B2420]">
       {/* Mobile Sidebar Backdrop */}
       {mobileMenuOpen && (
         <div
@@ -226,25 +236,25 @@ export default function App() {
 
       {/* Left Architectural Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 w-60 bg-white border-r border-slate-200 flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:z-auto ${
+        className={`fixed inset-y-0 left-0 z-50 w-60 bg-[#F3F4F1] border-r border-[#CED4CD] flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 lg:static lg:z-auto ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-[60px] px-5 border-b border-slate-200 flex items-center justify-between shrink-0">
+        <div className="h-[60px] px-5 border-b border-[#CED4CD] flex items-center justify-between shrink-0">
           <button
             type="button"
             onClick={() => {
               setActiveTab('map');
               setMobileMenuOpen(false);
             }}
-            className="text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 cursor-pointer"
+            className="text-lg font-bold tracking-tight text-[#1B2420] whitespace-nowrap shrink-0 cursor-pointer"
           >
             GiroPosti
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-slate-500 hover:bg-slate-100 cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-slate-600 hover:bg-[#E4E8E2] cursor-pointer"
             aria-label="Chiudi menu"
           >
             <X className="w-4 h-4" />
@@ -265,11 +275,11 @@ export default function App() {
                 }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-blue-50 text-blue-800'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/80'
+                    ? 'bg-[#DDE6F5] text-blue-900'
+                    : 'text-[#4A5550] hover:text-[#1B2420] hover:bg-[#E4E8E2]'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-blue-700' : 'text-slate-400'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-blue-800' : 'text-[#6B7670]'}`} />
                 <span>{item.label}</span>
               </button>
             );
@@ -277,13 +287,13 @@ export default function App() {
         </nav>
 
         {/* Quiet Condominium Summary Footer in Sidebar */}
-        <div className="p-4 border-t border-slate-200 text-xs text-slate-500 space-y-1">
-          <p className="font-semibold text-slate-800 truncate">{state.settings.condoName}</p>
+        <div className="p-4 border-t border-[#CED4CD] text-xs text-[#55605B] space-y-1">
+          <p className="font-semibold text-[#1B2420] truncate">{state.settings.condoName}</p>
           <p className="font-mono tabular-nums">
             {state.settings.spotCount} posti · {state.cars.length} auto · +{state.settings.shiftStep}
           </p>
-          <p className="font-mono tabular-nums text-slate-400">
-            Ciclo {latestExtraction.cycleNumber} · Estrazioni: {state.history.length}
+          <p className="font-mono tabular-nums text-[#6B7670]">
+            Turno {latestExtraction.turnInCycle} / {latestExtraction.cycleLength}
           </p>
         </div>
       </aside>
@@ -291,17 +301,17 @@ export default function App() {
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 h-[60px] bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
+        <header className="sticky top-0 z-30 h-[60px] bg-[#F3F4F1] border-b border-[#CED4CD] px-4 sm:px-6 flex items-center justify-between gap-4 shrink-0">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0 cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-[#CED4CD] text-[#2F3A35] hover:bg-[#E4E8E2] shrink-0 cursor-pointer"
               aria-label="Apri menu"
             >
               <Menu className="w-4 h-4" />
             </button>
-            <h1 className="text-base sm:text-lg font-semibold text-slate-900 truncate">
+            <h1 className="text-base sm:text-lg font-semibold text-[#1B2420] truncate">
               {VIEW_TITLES[activeTab]}
             </h1>
           </div>
@@ -315,10 +325,12 @@ export default function App() {
               <RotateCw className="w-4 h-4" />
               <span className="hidden sm:inline">
                 {cycleComplete
-                  ? `Nuovo ciclo ${latestExtraction.cycleNumber + 1}`
-                  : `Prossima rotazione (+${state.settings.shiftStep})`}
+                  ? 'Riparti (nuovo ordine casuale)'
+                  : `Prossimo turno (+${state.settings.shiftStep})`}
               </span>
-              <span className="sm:hidden">Ruota +{state.settings.shiftStep}</span>
+              <span className="sm:hidden">
+                {cycleComplete ? 'Riparti' : `Ruota +${state.settings.shiftStep}`}
+              </span>
             </button>
           </div>
         </header>
@@ -333,7 +345,7 @@ export default function App() {
               selectedCarId={selectedCarId}
               onSelectCar={setSelectedCarId}
               onNextRotation={handleNextRotation}
-              onForceNewCycle={handleForceNewCycle}
+              onResetTurns={handleResetTurns}
               onSelectExtractionIndex={(idx) => setPreviewIndex(idx)}
               onReturnToLatest={() => setPreviewIndex(null)}
               onOpenArchive={() => setActiveTab('archive')}
@@ -373,6 +385,7 @@ export default function App() {
               lastSavedAt={state.lastSavedAt}
               storageWarning={storageWarning}
               onReplaceState={handleReplaceState}
+              onResetTurns={handleResetTurns}
               onResetDemoData={handleResetDemoData}
             />
           )}

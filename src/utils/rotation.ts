@@ -248,25 +248,24 @@ export function generateNextExtraction(
       basePositions,
       previousRecord: null,
       kind: 'initial',
-      note: options?.note ?? 'Posizionamento iniziale casuale',
+      note: options?.note ?? 'Partenza casuale · Turno 1',
     });
   }
 
-  const cycleFinished = latest.turnInCycle >= math.cycleLength;
-  const startNewCycle = Boolean(options?.forceNewRandomCycle) || cycleFinished || configChanged;
+  const turnsFinished = latest.turnInCycle >= math.cycleLength;
+  const restartTurns = Boolean(options?.forceNewRandomCycle) || turnsFinished || configChanged;
 
-  if (startNewCycle) {
+  if (restartTurns) {
     const basePositions = createRandomBasePositions(cars, settings.spotCount);
-    const nextCycle = cycleFinished || options?.forceNewRandomCycle ? latest.cycleNumber + 1 : latest.cycleNumber + 1;
     const defaultNote = options?.forceNewRandomCycle
-      ? 'Nuovo ciclo casuale avviato manualmente'
+      ? 'Nuova partenza casuale'
       : configChanged
-        ? 'Nuovo ciclo casuale (parametri aggiornati)'
-        : `Ciclo ${nextCycle} iniziato (tutti i posti ruotati nel ciclo precedente)`;
+        ? 'Ripartenza casuale (parametri aggiornati)'
+        : 'Nuova partenza casuale (tutti i posti occupati una volta)';
 
     return buildExtractionRecord({
       extractionNumber: nextNumber,
-      cycleNumber: nextCycle,
+      cycleNumber: latest.cycleNumber + 1,
       turnInCycle: 1,
       settings,
       cars,
@@ -281,13 +280,16 @@ export function generateNextExtraction(
   const prevOffset = math.offsets[latest.turnInCycle - 1];
   const nextOffset = math.offsets[nextTurn - 1];
   const actualDelta = (nextOffset - prevOffset + math.cycleLength) % math.cycleLength;
-  const effectiveStep = settings.shiftStep % math.cycleLength === 0 ? math.cycleLength : settings.shiftStep % math.cycleLength;
+  const effectiveStep =
+    settings.shiftStep % math.cycleLength === 0
+      ? math.cycleLength
+      : settings.shiftStep % math.cycleLength;
   const kind: ExtractionKind = actualDelta === effectiveStep ? 'step' : 'orbit_shift';
 
   const defaultNote =
     kind === 'step'
       ? `Traslazione +${actualDelta} posizioni`
-      : `Cambio orbita (+${actualDelta} posizioni) per coprire tutti i posti`;
+      : `Slittamento +${actualDelta} per coprire tutti i posti`;
 
   return buildExtractionRecord({
     extractionNumber: nextNumber,
@@ -358,11 +360,8 @@ export function createInitialState(): RotationState {
     };
   });
 
-  // Fixed predictable initial ordering for first load (subsequent cycles are randomized)
-  const basePositions: Record<string, number> = {};
-  cars.forEach((car, i) => {
-    basePositions[car.id] = i;
-  });
+  // Randomized starting order right from the very first launch
+  const basePositions = createRandomBasePositions(cars, settings.spotCount);
 
   const firstExtraction = buildExtractionRecord({
     extractionNumber: 1,
@@ -373,13 +372,38 @@ export function createInitialState(): RotationState {
     basePositions,
     previousRecord: null,
     kind: 'initial',
-    note: 'Posizionamento iniziale ciclo 1',
+    note: 'Partenza casuale · Turno 1',
   });
 
   return {
     version: 1,
     settings,
     cars,
+    history: [firstExtraction],
+    lastSavedAt: new Date().toISOString(),
+  };
+}
+
+/**
+ * Resets all turn counts and extraction history back to #0001 (Turno 1)
+ * with a fresh random arrangement, while KEEPING settings and all cars/owners intact.
+ */
+export function createResetTurnState(state: RotationState): RotationState {
+  const basePositions = createRandomBasePositions(state.cars, state.settings.spotCount);
+  const firstExtraction = buildExtractionRecord({
+    extractionNumber: 1,
+    cycleNumber: 1,
+    turnInCycle: 1,
+    settings: state.settings,
+    cars: state.cars,
+    basePositions,
+    previousRecord: null,
+    kind: 'initial',
+    note: 'Partenza casuale · Turno 1 (azzerato)',
+  });
+
+  return {
+    ...state,
     history: [firstExtraction],
     lastSavedAt: new Date().toISOString(),
   };
@@ -455,13 +479,13 @@ export function buildCycleCoverage(state: RotationState, cycleNumber: number): C
 export function getExtractionKindLabel(kind: ExtractionKind): string {
   switch (kind) {
     case 'initial':
-      return 'Inizio ciclo';
+      return 'Partenza casuale';
     case 'step':
       return 'Traslazione regolare';
     case 'orbit_shift':
-      return 'Cambio orbita (+1)';
+      return 'Slittamento copertura (+1)';
     case 'random_cycle':
-      return 'Nuovo ciclo casuale';
+      return 'Ripartenza casuale';
   }
 }
 

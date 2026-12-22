@@ -35,9 +35,8 @@ export function getConfigCsvFilename(): string {
 
 export function getExtractionCsvFilename(record: ExtractionRecord): string {
   const num = String(record.extractionNumber).padStart(4, '0');
-  const cyc = String(record.cycleNumber).padStart(2, '0');
   const turn = String(record.turnInCycle).padStart(2, '0');
-  return `${num}_estrazione_c${cyc}_t${turn}.csv`;
+  return `${num}_turno_${turn}.csv`;
 }
 
 export function getFullHistoryCsvFilename(): string {
@@ -229,7 +228,7 @@ export async function downloadArchiveZip(state: RotationState): Promise<string> 
     '',
     'STRUTTURA:',
     `- ${getConfigCsvFilename()}: impostazioni e anagrafica auto/condomini`,
-    '- estrazioni/0001_estrazione_c01_t01.csv ...: una scheda CSV numerata per ogni estrazione',
+    '- estrazioni/0001_turno_01.csv ...: una scheda CSV numerata per ogni turno',
     `- ${getFullHistoryCsvFilename()}: riepilogo tabellare unico per Excel`,
     '',
     'PER RIPRISTINARE O CONDIVIDERE:',

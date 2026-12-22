@@ -28,6 +28,7 @@ interface ArchiveReportsViewProps {
   lastSavedAt: string;
   storageWarning: string | null;
   onReplaceState: (nextState: RotationState) => void;
+  onResetTurns: () => void;
   onResetDemoData: () => void;
 }
 
@@ -36,13 +37,14 @@ export function ArchiveReportsView({
   lastSavedAt,
   storageWarning,
   onReplaceState,
+  onResetTurns,
   onResetDemoData,
 }: ArchiveReportsViewProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [importReport, setImportReport] = useState<ImportReport | null>(null);
   const [busyZip, setBusyZip] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [confirmMode, setConfirmMode] = useState<'none' | 'turns' | 'demo'>('none');
 
   const latest = state.history[state.history.length - 1];
 
@@ -76,36 +78,35 @@ export function ArchiveReportsView({
         </div>
       )}
 
-      {/* Primary Workflow: Export Numbered CSV Folder & PDFs */}
+      {/* Primary Workflow: Export Numbered CSV Folder & Import */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
-        {/* Export Archive & CSVs */}
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-5">
+        <section className="bg-[#F3F4F1] border border-[#CED4CD] rounded-lg p-5 flex flex-col justify-between gap-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-[#1B2420]">
               Esporta archivio CSV numerato
             </h2>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Scarica l&apos;intera cartella compressa pronta da archiviare o condividere su Google Drive / OneDrive / chiavetta USB, oppure salva solo la singola estrazione.
+            <p className="text-xs text-[#55605B] mt-1 leading-relaxed">
+              Scarica l&apos;intera cartella compressa pronta da archiviare o condividere su Google Drive / OneDrive / chiavetta USB, oppure salva solo l&apos;ultimo turno.
             </p>
 
             {/* Folder structure preview */}
-            <div className="mt-4 p-3.5 rounded-md bg-slate-50 border border-slate-200 font-mono text-xs text-slate-700 space-y-1">
-              <div className="font-semibold text-slate-900">giroposti_archivio/</div>
+            <div className="mt-4 p-3.5 rounded-md bg-[#E6E9E4] border border-[#C5CCC4] font-mono text-xs text-[#2D3833] space-y-1">
+              <div className="font-semibold text-[#1B2420]">giroposti_archivio/</div>
               <div className="pl-4">├── {getConfigCsvFilename()}</div>
               <div className="pl-4">├── {getFullHistoryCsvFilename()}</div>
-              <div className="pl-4 text-slate-500">└── estrazioni/</div>
+              <div className="pl-4 text-[#55605B]">└── estrazioni/</div>
               {state.history.slice(0, 2).map((r) => (
-                <div key={r.extractionNumber} className="pl-9 text-slate-600">
+                <div key={r.extractionNumber} className="pl-9 text-[#3D4742]">
                   ├── {getExtractionCsvFilename(r)}
                 </div>
               ))}
               {state.history.length > 3 && (
-                <div className="pl-9 text-slate-400">
+                <div className="pl-9 text-[#6B7670]">
                   ├── ... ({state.history.length - 3} file intermedi)
                 </div>
               )}
               {state.history.length > 2 && latest && (
-                <div className="pl-9 text-blue-700 font-medium">
+                <div className="pl-9 text-blue-800 font-medium">
                   └── {getExtractionCsvFilename(latest)}
                 </div>
               )}
@@ -129,7 +130,7 @@ export function ArchiveReportsView({
               <button
                 type="button"
                 onClick={() => downloadCsvString(buildConfigCsv(state), getConfigCsvFilename())}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#2D3833] bg-[#F8F9F6] border border-[#C5CCC4] rounded-md hover:bg-[#E6E9E4] transition-colors cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Configurazione</span>
@@ -145,10 +146,10 @@ export function ArchiveReportsView({
                   )
                 }
                 disabled={!latest}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-40 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#2D3833] bg-[#F8F9F6] border border-[#C5CCC4] rounded-md hover:bg-[#E6E9E4] disabled:opacity-40 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Ultima estrazione</span>
+                <span className="truncate">Ultimo turno</span>
               </button>
 
               <button
@@ -156,7 +157,7 @@ export function ArchiveReportsView({
                 onClick={() =>
                   downloadCsvString(buildFullHistoryCsv(state), getFullHistoryCsvFilename())
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-medium text-[#2D3833] bg-[#F8F9F6] border border-[#C5CCC4] rounded-md hover:bg-[#E6E9E4] transition-colors cursor-pointer"
               >
                 <FileSpreadsheet className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Storico Excel</span>
@@ -166,13 +167,13 @@ export function ArchiveReportsView({
         </section>
 
         {/* Import Multiple CSVs / ZIP */}
-        <section className="bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between gap-5">
+        <section className="bg-[#F3F4F1] border border-[#CED4CD] rounded-lg p-5 flex flex-col justify-between gap-5">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">
+            <h2 className="text-base font-semibold text-[#1B2420]">
               Carica file CSV o archivio ZIP
             </h2>
-            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-              Seleziona insieme <span className="font-mono text-slate-700">00_configurazione_auto.csv</span> e tutti i fogli delle estrazioni numerate (oppure il file <span className="font-mono text-slate-700">.zip</span>). L&apos;app ricostruisce automaticamente auto, storico e cicli.
+            <p className="text-xs text-[#55605B] mt-1 leading-relaxed">
+              Seleziona insieme <span className="font-mono text-[#1B2420]">00_configurazione_auto.csv</span> e tutti i fogli numerati dei turni (oppure il file <span className="font-mono text-[#1B2420]">.zip</span>). L&apos;app ricostruisce automaticamente auto, posizioni e cronologia.
             </p>
 
             <div
@@ -189,15 +190,15 @@ export function ArchiveReportsView({
               onClick={() => fileInputRef.current?.click()}
               className={`mt-4 border-2 border-dashed rounded-lg px-4 py-8 text-center cursor-pointer transition-colors ${
                 isDragging
-                  ? 'border-blue-600 bg-blue-50/70'
-                  : 'border-slate-300 bg-slate-50/60 hover:border-blue-500 hover:bg-blue-50/30'
+                  ? 'border-blue-600 bg-[#DDE6F5]/70'
+                  : 'border-[#B8C1B7] bg-[#E8EBE5]/70 hover:border-blue-600 hover:bg-[#E2E8EE]/70'
               }`}
             >
-              <Upload className="w-6 h-6 text-slate-500 mx-auto" />
-              <p className="mt-2 text-sm font-medium text-slate-800">
+              <Upload className="w-6 h-6 text-[#55605B] mx-auto" />
+              <p className="mt-2 text-sm font-medium text-[#1B2420]">
                 Trascina qui i CSV numerati o il file ZIP
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#55605B]">
                 oppure clicca per selezionare più file contemporaneamente
               </p>
               <input
@@ -214,7 +215,7 @@ export function ArchiveReportsView({
               <div
                 className={`mt-3 p-3 rounded-md border text-xs ${
                   importReport.success
-                    ? 'bg-teal-50 border-teal-200 text-teal-900'
+                    ? 'bg-[#DCECE6] border-teal-300 text-teal-950'
                     : 'bg-red-50 border-red-200 text-red-900'
                 }`}
               >
@@ -225,16 +226,16 @@ export function ArchiveReportsView({
                       {importReport.configLoaded ? ' configurazione caricata' : ''}
                       {importReport.configLoaded && importReport.extractionsLoaded > 0 ? ' · ' : ''}
                       {importReport.extractionsLoaded > 0
-                        ? `${importReport.extractionsLoaded} estrazioni ordinate`
+                        ? `${importReport.extractionsLoaded} turni ordinati`
                         : ''}
                     </p>
                     {importReport.warnings.map((w, idx) => (
-                      <p key={idx} className="text-amber-800">
+                      <p key={idx} className="text-amber-900">
                         Nota: {w}
                       </p>
                     ))}
                     {importReport.skippedFiles.length > 0 && (
-                      <p className="text-slate-600">
+                      <p className="text-[#4A5550]">
                         File ignorati: {importReport.skippedFiles.join(', ')}
                       </p>
                     )}
@@ -249,7 +250,7 @@ export function ArchiveReportsView({
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-slate-800 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors cursor-pointer"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-medium text-[#1B2420] bg-[#F8F9F6] border border-[#C5CCC4] rounded-md hover:bg-[#E6E9E4] transition-colors cursor-pointer"
           >
             <FolderOpen className="w-4 h-4" />
             Seleziona file CSV / ZIP dal computer
@@ -258,9 +259,9 @@ export function ArchiveReportsView({
       </div>
 
       {/* PDF Print Reports */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5">
-        <h2 className="text-base font-semibold text-slate-900">Report PDF pronti per la stampa</h2>
-        <p className="text-xs text-slate-500 mt-1">
+      <section className="bg-[#F3F4F1] border border-[#CED4CD] rounded-lg p-5">
+        <h2 className="text-base font-semibold text-[#1B2420]">Report PDF pronti per la stampa</h2>
+        <p className="text-xs text-[#55605B] mt-1">
           Esporta documenti impaginati in formato A4 da affiggere in bacheca o inviare all&apos;amministratore.
         </p>
 
@@ -269,14 +270,14 @@ export function ArchiveReportsView({
             type="button"
             onClick={() => latest && exportExtractionPdf(latest, state)}
             disabled={!latest}
-            className="flex items-start justify-between gap-4 p-4 rounded-md border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 text-left transition-colors cursor-pointer"
+            className="flex items-start justify-between gap-4 p-4 rounded-md border border-[#C5CCC4] bg-[#E8EBE5]/65 hover:bg-[#E2E6DF] text-left transition-colors cursor-pointer"
           >
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Avviso rotazione corrente (da bacheca)
+              <p className="text-sm font-semibold text-[#1B2420]">
+                Avviso turno corrente (da bacheca)
               </p>
-              <p className="text-xs text-slate-500 mt-1">
-                Foglio A4 verticale con l&apos;elenco di tutti i posti, appartamenti, nomi e auto in attesa per l&apos;estrazione #{String(latest?.extractionNumber ?? 1).padStart(4, '0')}.
+              <p className="text-xs text-[#55605B] mt-1">
+                Foglio A4 verticale con l&apos;elenco di tutti i posti, appartamenti, nomi e auto in attesa per il Turno {latest?.turnInCycle ?? 1} di {latest?.cycleLength ?? state.settings.spotCount}.
               </p>
             </div>
             <FileDown className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
@@ -285,14 +286,14 @@ export function ArchiveReportsView({
           <button
             type="button"
             onClick={() => exportSummaryReportPdf(state)}
-            className="flex items-start justify-between gap-4 p-4 rounded-md border border-slate-200 bg-slate-50/50 hover:bg-slate-50 hover:border-slate-300 text-left transition-colors cursor-pointer"
+            className="flex items-start justify-between gap-4 p-4 rounded-md border border-[#C5CCC4] bg-[#E8EBE5]/65 hover:bg-[#E2E6DF] text-left transition-colors cursor-pointer"
           >
             <div>
-              <p className="text-sm font-semibold text-slate-900">
-                Riepilogo cicli e storico completo
+              <p className="text-sm font-semibold text-[#1B2420]">
+                Riepilogo turni e storico completo
               </p>
-              <p className="text-xs text-slate-500 mt-1">
-                Documento A4 orizzontale con la matrice di copertura del ciclo attivo e la cronologia di tutte le {state.history.length} estrazioni.
+              <p className="text-xs text-[#55605B] mt-1">
+                Documento A4 orizzontale con la matrice di copertura dei turni e la cronologia completa ({state.history.length} registrazioni).
               </p>
             </div>
             <FileDown className="w-5 h-5 text-blue-700 shrink-0 mt-0.5" />
@@ -300,62 +301,100 @@ export function ArchiveReportsView({
         </div>
       </section>
 
-      {/* Direct Answer: Local Storage vs Folder CSV Workflow */}
-      <section className="bg-white border border-slate-200 rounded-lg p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-          <h2 className="text-base font-semibold text-slate-900">
-            Come funziona il salvataggio locale e la condivisione
+      {/* Local Storage Info + Safe Reset Controls */}
+      <section className="bg-[#F3F4F1] border border-[#CED4CD] rounded-lg p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#DCE1DA]">
+          <h2 className="text-base font-semibold text-[#1B2420]">
+            Salvataggio locale, condivisione e azzeramento
           </h2>
-          <span className="text-xs font-mono tabular-nums text-slate-500">
+          <span className="text-xs font-mono tabular-nums text-[#55605B]">
             Ultimo salvataggio browser: {formatItalianDateTime(lastSavedAt)}
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-slate-600 leading-relaxed">
+        <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-[#4A5550] leading-relaxed">
           <div>
-            <p className="font-semibold text-slate-900 mb-1">1. Salvataggio automatico locale</p>
+            <p className="font-semibold text-[#1B2420] mb-1">1. Salvataggio automatico locale</p>
             <p>
-              Tutte le impostazioni, la tabella auto e la cronologia vengono salvate automaticamente nel <span className="font-mono text-slate-800">localStorage</span> di questo browser. Se chiudi e riapri la pagina ritrovi tutto com&apos;era.
+              Impostazioni, tabella auto e cronologia restano salvate nel <span className="font-mono text-[#1B2420]">localStorage</span> di questo browser.
             </p>
           </div>
           <div>
-            <p className="font-semibold text-slate-900 mb-1">2. Se cancelli i dati o cambi PC</p>
+            <p className="font-semibold text-[#1B2420] mb-1">2. Se cancelli i dati o cambi PC</p>
             <p>
-              Sì: svuotando la cache del browser i dati locali vengono eliminati, e non sono condivisi automaticamente con altri computer o condomini.
+              Svuotando la cache del browser i dati locali vengono eliminati e non sono condivisi automaticamente con altri computer.
             </p>
           </div>
           <div>
-            <p className="font-semibold text-slate-900 mb-1">3. Cartella condivisa senza database cloud</p>
+            <p className="font-semibold text-[#1B2420] mb-1">3. Cartella condivisa senza cloud DB</p>
             <p>
-              Usa il pulsante <strong>Scarica cartella completa (.zip)</strong> oppure salva ogni nuova estrazione numerata in una cartella su Google Drive, OneDrive, Dropbox o chiavetta USB. Per riprendere il lavoro su un altro PC basta ricaricare insieme i CSV.
+              Esporta il pacchetto <strong>.zip</strong> o i CSV numerati in una cartella su Google Drive, OneDrive, Dropbox o chiavetta USB e ricaricali su qualsiasi PC.
             </p>
           </div>
         </div>
 
-        {/* Reset zone */}
-        <div className="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs text-slate-500">
-            Vuoi ricominciare da capo con l&apos;esempio iniziale (10 posti, 10 auto, passo +3)?
+        {/* Reset controls: preserve cars vs reload demo */}
+        <div className="mt-5 pt-4 border-t border-[#DCE1DA] flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs text-[#4A5550]">
+            Azzerare i turni mantiene intatti nomi, appartamenti, targhe e impostazioni.
           </p>
-          {!confirmReset ? (
-            <button
-              type="button"
-              onClick={() => setConfirmReset(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-white border border-red-200 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Ripristina dati di esempio
-            </button>
-          ) : (
-            <div className="flex items-center gap-2">
+
+          {confirmMode === 'none' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setConfirmMode('turns')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-amber-900 bg-amber-100/80 border border-amber-300 rounded-md hover:bg-amber-100 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Azzera turni (mantieni auto)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setConfirmMode('demo')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-800 bg-[#F8F9F6] border border-red-200 rounded-md hover:bg-red-50 transition-colors cursor-pointer"
+              >
+                Ripristina dati di esempio
+              </button>
+            </div>
+          )}
+
+          {confirmMode === 'turns' && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-amber-900 font-medium">
+                Ripartire da Turno 1 (#0001) con ordine casuale mantenendo le tue auto?
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  onResetTurns();
+                  setConfirmMode('none');
+                }}
+                className="px-3 py-1.5 text-xs font-semibold text-white bg-amber-700 rounded-md hover:bg-amber-800 cursor-pointer"
+              >
+                Conferma
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmMode('none')}
+                className="px-2.5 py-1.5 text-xs font-medium text-[#4A5550] hover:text-[#1B2420] cursor-pointer"
+              >
+                Annulla
+              </button>
+            </div>
+          )}
+
+          {confirmMode === 'demo' && (
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs text-red-800 font-medium">
-                I dati locali attuali verranno sostituiti.
+                Sostituire anche auto e nomi con i 10 di esempio?
               </span>
               <button
                 type="button"
                 onClick={() => {
                   onResetDemoData();
-                  setConfirmReset(false);
+                  setConfirmMode('none');
                 }}
                 className="px-3 py-1.5 text-xs font-semibold text-white bg-red-700 rounded-md hover:bg-red-800 cursor-pointer"
               >
@@ -363,8 +402,8 @@ export function ArchiveReportsView({
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmReset(false)}
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                onClick={() => setConfirmMode('none')}
+                className="px-2.5 py-1.5 text-xs font-medium text-[#4A5550] hover:text-[#1B2420] cursor-pointer"
               >
                 Annulla
               </button>
